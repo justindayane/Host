@@ -100,7 +100,11 @@ struct HostTests {
         )
 
         #expect(report.allowedCount == 2)
-        #expect(report.blockedCount == 1)
+        if let blockedEval = report.blockedEvaluations.first(where: { $0.item.id == blockedItem.id }){
+            #expect( blockedEval.failedRules.count == 1 )
+        } else  {
+            #expect(Bool(false))
+        }
     }
     
     @Test func regularDiet_allowsAllItems() async throws {
@@ -235,7 +239,22 @@ struct HostTests {
 
         #expect(report.allowedCount == 1)
         #expect(report.blockedCount == 3)
-        print(report.evaluations[3].failedRules.count == 2) // making sure failsBoth has 2 failedRules
+//        print(failsBoth.id)
+//        print(report.blockedEvaluations)
+        if let failedEval = report.blockedEvaluations.first(where: { $0.item.id == failsBoth.id }) {
+            print(failedEval.item.name)
+            #expect(failedEval.failedRules.count == 2)
+        } else {
+            #expect(Bool(false))
+        }
+    }
+    
+    @Test func anyMeal_Given_unimplementedRule() async throws {
+        let meal = MenuItem(name: "Some Food", mealTimes: [.dinner], dishType: .main, attributes: .init(sodium: 100, carbs: 100, fluid: 500))
+        let report = RulesEngine.evaluate([meal], diet: .regular, mealTime: .dinner, extraConstraints: [.fluidRestriction])
+        
+        #expect(report.hasAllowedItems == true, "The item should have been allowed")
+        #expect(report.failureReasonCount.isEmpty, "There should be no failure reasons")
     }
     
 }
