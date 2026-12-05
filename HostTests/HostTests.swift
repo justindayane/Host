@@ -242,7 +242,7 @@ struct HostTests {
 //        print(failsBoth.id)
 //        print(report.blockedEvaluations)
         if let failedEval = report.blockedEvaluations.first(where: { $0.item.id == failsBoth.id }) {
-            print(failedEval.item.name)
+//            print(failedEval.item.name)
             #expect(failedEval.failedRules.count == 2)
         } else {
             #expect(Bool(false))
@@ -255,6 +255,31 @@ struct HostTests {
         
         #expect(report.hasAllowedItems == true, "The item should have been allowed")
         #expect(report.failureReasonCount.isEmpty, "There should be no failure reasons")
+    }
+    
+    //This test is documenting current behavior, not an endorsement of the final design
+    @Test func generator_dropsMealTimeMismatchedItem() async throws {
+//        let item1 = MenuItem(name: "Spaghetti", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 100, carbs: 10, fluid: 500))
+        let item = MenuItem(name: "Milk", mealTimes: [.dinner], dishType: .beverage, attributes: .init(sodium: 99, carbs: 10, fluid: 500))
+        let item2 = MenuItem(name: "Control Milk", mealTimes: [.lunch], dishType: .beverage, attributes: .init(sodium: 100, carbs: 10, fluid: 500))
+        
+        let tray = Tray(diet: .carbControl, time: .lunch, items: [], createdAt: .now, extraConstraints: [])
+        
+        let generatedTray = DefaultTrayGenerator.generate(from: [item, item2], for: tray)
+        
+        // Lets check that the meal would have passed through the engine using the same diet as the tray (Diet Match check)
+        #expect(RulesEngine.evaluate([item], diet: .carbControl, mealTime: .lunch).hasAllowedItems)
+        
+        // Checking that allowed item only has 1 item
+        #expect(generatedTray.traces[2].reason == "Only one allowed candidate existed")
+        
+        // Checking that the control item is picked
+        if let pickedItem = generatedTray.tray.items.first {
+            #expect(pickedItem.id == item2.id)
+        } else {
+            #expect(Bool(false))
+        }
+        
     }
     
 }
