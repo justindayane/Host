@@ -1,72 +1,97 @@
-HOST — STATUS (updated 2026-12-04)
-Working notes: Items marked ‘Finding’ or ‘code-checked’ were seen in code; everything else is unverified
-Recall → predict → check → record. One bounded task per session; hints or code only when requested.
-
+HOST — STATUS (updated 2026-12-05)
+Notes: "Finding" / "code-checked" = seen in code. Everything else is unverified.
+Recall → predict → check → record. One bounded task per session;
+hints or code only when requested.
 
 CURRENT TASK
-Task 18: write a test for the carbs tie-break.
-Reason: This is a missing test. In selectItem step 4, the second sort key is carbs, and no test covers it. Your Task 17 test only covers the first key, sodium.
-Where to start: Create a new test in the same area as the generator test. Two beverage items with the same mealTime as the tray and the same sodium. Their carbs must differ and both must pass the diet. Don't use nil values, because missing-data policy is a design topic.
-Done when: You can show the test fails if you swap the carbs comparison (< to >). That proves it checks the carbs rule.
-Check against your done list: Nothing in it covers the carbs tie-break, so there's no overlap.
-Out of scope: changing the sort, the Int.max handling, and the UUID tie-break.
+Task 20: Give the generator tests' else { #expect(Bool(false)) }
+branches a failure message that says what is missing. Test cleanup,
+no new test, no production code changes.
+Reason: mismatch. The failure currently says nothing. Task 19's
+test has the same pattern.
+Start: find each such else branch. Write one sentence on when it
+would run. (Hint to work out: generate appends a trace for every
+required category, selected or not.)
+Done when: (1) each test's message says what is missing; (2) I
+forced one branch to run via a temporary TEST-SETUP change and saw
+the message; (3) setup restored, suite passes.
+Out of scope: generator code, reason wording, parked design items.
 
+AREAS (rating, last checked) — draft, confirm
+- Low-carb rule: explained independently (12-04)
+- Rule creation / evaluation / report flow: explained independently
+- Tray generator filter + sort: explained with prompting (12-04)
+- Vegetarian rule evaluation: not started (only factory test exists)
+- Decision log: not started
 
 DONE SO FAR
-- Ran the test suite; all passed.
-- Explained the low-carb rule: limit 30 g, equality passes,
-  missing carbs passes.
-- Traced rule creation (compactMap drops nils) and how failures
-  become an item's evaluation.
-- Predicted and checked the combined-diet test.
-- Replaced a print with #expect; checked it can fail.
-- Looked up the evaluation by item ID; added a one-failure-reason
-  assertion.
-- Wrote a test for an unimplemented constraint (fluid restriction).
-  Documents CURRENT behavior, not final design.
-- Task 13 checkpoint (code-checked): diet + extra constraints ->
-  rules via factory -> one evaluation per item -> report. Every
-  rule checks every item; one failure blocks. Tests I cited:
-  lowCarbConstraint_createsLowCarbRule,
-  lowFatConstraint_createsNoRule,
-  anyMeal_Given_unimplementedRule,
-  carbControlCardiacDiet_appliesLowCarbAndLowSodiumRules.
-- Task 14: traced the default tray generator with a worked example.
-- Task 15: Verified 2 feedback claims (sample meal time mismatch from items’ mealtime in it, Orange Juice diets)
-- Task 16-17: meal-time-mismatch generator test; assertions 2 and 3 both shown to fail when the filter is removed.
+- Tasks 1-12: ran suite; explained low-carb rule (30 g, equality
+  passes, missing carbs passes); traced rule creation (compactMap
+  drops nils) and failures -> evaluation; combined-diet test;
+  print -> #expect (checked it can fail); lookup by item ID +
+  one-failure-reason assertion; fluid-restriction test (CURRENT
+  behavior, not final design).
+- Task 13 (code-checked): diet + extras -> rules via factory ->
+  one evaluation per item -> report. Every rule checks every item;
+  one failure blocks.
+- Task 14: traced default tray generator with a worked example.
+- Task 15: verified 2 feedback claims (sample meal-time mismatch;
+  Orange Juice diets).
+- Tasks 16-17: meal-time-mismatch test; assertions 2 and 3 fail
+  when the filter is removed.
+- Task 18: carbs tie-break test (sodium equal, carbs 20 vs 22).
+- Task 19: all-blocked beverage test. A2 fails under the bypass
+  (filteredItems instead of allowedItems), stable across runs.
+  A3 checks the wording only.
 
 LAST SESSION
-Task 17 Recap (documents CURRENT behavior, not final design)
-Problem: Task 16 assertion 3 (tray contains control item) passed under the filter break because both milks tied on sodium/carbs and the UUID tie-break decided.
-Change: mismatched Milk sodium 99, Control Milk sodium 100 (carbs equal). Broken filter -> lower sodium wins -> mismatched item picked.
-Evidence: with the mealTimes filter removed, assertion 3 fails every run (failure list includes it). With the filter restored, the whole test passes (ran more than once).
-Test renamed: generator_dropsMealTimeMismatchedItem().
-Predictions: tie-break order (sodium, carbs, ID) correct; "setup change makes it fail" correct.
-Help used: corrections (sodium alone decides; carb tie only matters on a sodium tie; assertion 1 needs the item to stay inside diet limits).
+Task 19 recap (CURRENT behavior, not final design)
+Problem: "no allowed candidate" path in selectItem had no test.
+Test: generatorNoCompliantItem(): one beverage (Orange Juice,
+sodium 50, carbs 31), carbControl, lunch. A1: allowedCount == 0.
+A2: no beverage in tray. A3: trace reason matches "none pass the
+constraints".
+Evidence: passes unchanged; A2 fails under bypass. A3 under
+bypass: passes as predicted. Bypass reverted; full suite passes: 3 tests.
+Help used: asked to assert on the beverage category specifically
+(empty main/side would also leave the tray without items).
+Next action: Task 20 (above).
+
+IMPROVEMENTS (allowed before design review)
+- Stale comment in sort says missing values count as 0; code uses
+  Int.max (code-checked). Fix the comment only. The policy itself
+  stays parked.
+- sortedFailureReasons(): possible coverage gap, unchecked.
+- Do the sample trays go through the generator? (read code)
+- Candidate, not yet traced: evaluate an item with .containsMeat
+  against the Vegetarian rule.
 
 PARKED (decide at the design review)
 - Combined diets: presets vs. merging Diet values.
 - Fluid restriction: implement a rule?
-- Missing-data policy: rules pass on missing values; tray
-  generator sorts them as Int.max.
+- Missing-data policy: rules pass on missing values; generator
+  sorts them as Int.max.
 - Two item models (MenuItem vs DailySpecialItem); samples and JSON
   specials don't connect.
 - Unstable item IDs vs. a persisted DecisionLog.
 - Is requireComposition quantity needed (always 1)?
-- Decision log behavior: untested, scope too broad.
-- sortedFailureReasons(): possible coverage gap, unchecked.
-- Finding: the sample trays contain items whose mealTime don’t match the tray’s mealTime
-- Does menuItem.diets duplicate the rules? (Finding: Orange Juice has diets: [.regular] and 26g carbs and LowCarbRule reads carbs, not diets)
-- Tray generator reason text: "No category candidates existed for this meal time and dish type" is used both when no items exist and when all fail meal time (code-checked in the reason line; I haven't confirmed no other branch). Design review: distinguish?
-- Finding (code-checked): the generator itself filters by mealTimes.contains(tray.mealTime) and dishType (selectItem, step 1). RulesEngine does not filter by meal time. Still open: do samples go through the generator? Is meal-time filtering outside the engine a good design?
-- Finding (code-checked): the reason "No category candidates existed for this meal time and dish type" is used both when no items exist and when all fail the meal time. Distinguish?
-- Finding (code-checked): items tied on sodium and carbs are ordered by UUID string, so ties are random per run. Tie-break untested. Sodium-first ordering is only covered incidentally by the Task 17 test.
-- Tray generator: only one test (meal-time mismatch); other behaviors untested.
-- Vague failure: the else { #expect(Bool(false)) } branch in the generator test gives no useful message.
-- Finding (code-checked): the comment in the sort says missing values count as 0, but the code uses Int.max. Stale comment. (Part of the missing-data policy.)
-
-The review decides which become tasks, in what order, and which
-stay as deliberate current behavior.
+- Decision log: untested, scope too broad.
+- Does menuItem.diets duplicate the rules? Finding: Orange Juice
+  has diets [.regular], carbs above the limit; LowCarbRule reads
+  carbs, not diets.
+- Finding (code-checked): generator filters by mealTimes and
+  dishType (selectItem step 1); RulesEngine does not filter by
+  meal time. Is that split good design? Sample trays contain items
+  whose mealTime doesn't match the tray's.
+- Finding (code-checked): "No category candidates existed for this
+  meal time and dish type" is used both when no items exist and
+  when all fail meal time. No other branch confirmed. Distinguish?
+- Finding (code-checked): items tied on sodium and carbs sort by
+  UUID string, so ties vary per run. Untested. Sodium-first is
+  covered by Task 17, carbs second key by Task 18.
+- Generator untested: UUID tie-break, quantity > 1, sodium-first
+  order directly, main/side categories.
 
 SCHEDULE
-4 sessions a week, ~20 min. Slots: [fill in]
+4 sessions a week, ~20 min. Slots: Mon-Wed-Fri-Sun
+Design review: 12/6/2026

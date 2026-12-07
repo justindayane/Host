@@ -282,4 +282,36 @@ struct HostTests {
         
     }
     
+    @Test func generatorSodiumTieBreaksWithLowerCarbs() async throws {
+        let lowerCarbItem = MenuItem(name: "Lower Carb Item", mealTimes: [.lunch], dishType: .beverage, attributes: .init(sodium: 50, carbs: 20, fluid: 100))
+        let higherCarbItem = MenuItem(name: "Higher Carb Item", mealTimes: [.lunch], dishType: .beverage, attributes: .init(sodium: 50, carbs: 22, fluid: 100))
+        
+        // Assertion 1: Both items must pass the diet
+        #expect(RulesEngine.evaluate([lowerCarbItem, higherCarbItem], diet: .carbControl, mealTime: .lunch).blockedCount == 0)
+        
+        let tray = DefaultTrayGenerator.generate(from: [lowerCarbItem, higherCarbItem], for: Tray(diet: .carbControl, time: .lunch))
+        
+        // Assertion 2: The generated tray contains the lower carb item
+        #expect(tray.tray.items.contains(where: { $0.name == lowerCarbItem.name }))
+        
+        // Assertion 3: The higher carb item is absent
+        #expect(!tray.tray.items.contains(where: { $0.name == higherCarbItem.name }))
+        
+    }
+    
+    @Test func generatorNoCompliantItem() async throws {
+        let juice = MenuItem(name: "Orange Juice", mealTimes: [.breakfast, .lunch, .dinner], dishType: .beverage, attributes: .init(sodium: 50, carbs: 31, fluid: 100))
+        
+        #expect(RulesEngine.evaluate([juice], diet: .carbControl, mealTime: .lunch).allowedCount == 0)
+        
+        let generatedTray = DefaultTrayGenerator.generate(from: [juice], for: Tray(diet: .carbControl, time: .lunch))
+        
+        #expect(!generatedTray.tray.items.contains(where: { $0.dishType == juice.dishType }))
+        
+        if let trace = generatedTray.traces.first(where: { $0.category == juice.dishType}) {
+            #expect(trace.reason == "Candidates existed for this meal time and dish type but none pass the constraints")
+        }
+        else { #expect(Bool(false))}
+    
+    }
 }
