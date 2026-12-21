@@ -257,6 +257,10 @@ struct HostTests {
         #expect(report.failureReasonCount.isEmpty, "There should be no failure reasons")
     }
     
+    
+    // TESTS ON THE GENERATOR
+    
+    
     //This test is documenting current behavior, not an endorsement of the final design
     @Test func generator_dropsMealTimeMismatchedItem() async throws {
 //        let item1 = MenuItem(name: "Spaghetti", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 100, carbs: 10, fluid: 500))
@@ -277,7 +281,7 @@ struct HostTests {
         if let pickedItem = generatedTray.tray.items.first {
             #expect(pickedItem.id == item2.id)
         } else {
-            #expect(Bool(false))
+            #expect(Bool(false), "The tray should have contained at least one item")
         }
         
     }
@@ -311,7 +315,36 @@ struct HostTests {
         if let trace = generatedTray.traces.first(where: { $0.category == juice.dishType}) {
             #expect(trace.reason == "Candidates existed for this meal time and dish type but none pass the constraints")
         }
-        else { #expect(Bool(false))}
+        else { #expect(Bool(false), "No trace found for \(juice.dishType)")}
     
+    }
+    
+    @Test func task23() async throws {
+        // The test has items so that the counts would be distinct because there is no tie break in the sortedFailureReasons implementation
+        let item1 = MenuItem(name: "Mangu", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 101, carbs: 32))
+        let item2 = MenuItem(name: "Yuca", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 100, carbs: 32))
+        let item3 = MenuItem(name: "Mofongo", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium:99, carbs: 36))
+        
+        let report = RulesEngine.evaluate([item1, item2, item3], diet: .carbControl, mealTime: .lunch)
+        
+        #expect(report.sortedFailureReasons.map(\.reason) == ["Low Carb : Carbs 32g exceeds limit of 30g", "Low Carb : Carbs 36g exceeds limit of 30g"])
+        #expect(report.sortedFailureReasons.map(\.count) == [2, 1])
+    }
+    
+    @Test func duplicateStaticConstraint_isDeduplicated_toSingleFailure() async throws {
+        let sancocho = MenuItem(name: "Dominican Sancocho", mealTimes: [.breakfast, .lunch, .dinner], dishType: .main, tags: [.containsMeat])
+        let report = RulesEngine.evaluate([sancocho], diet: .regular, mealTime: .lunch, extraConstraints: [.vegetarian, .vegetarian])
+        
+        let evaluation = try #require(report.evaluations.first)
+        #expect(evaluation.failedRules.count == 1)
+        
+    }
+    
+    @Test func separatelyBuiltSameNameConstraint_isNotDeduplicated_producesDuplicateFailures() async throws {
+        let sancocho = MenuItem(name: "Dominican Sancocho", mealTimes: [.breakfast, .lunch, .dinner], dishType: .main, tags: [.containsMeat])
+        let report = RulesEngine.evaluate([sancocho], diet: .regular, mealTime: .lunch, extraConstraints: [.vegetarian, Constraint(name: "Vegetarian", type: .preference)])
+        
+        let evaluation = try #require(report.evaluations.first)
+        #expect (evaluation.failedRules == ["Vegetarian : Item contains meat", "Vegetarian : Item contains meat"])
     }
 }

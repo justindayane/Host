@@ -1,97 +1,43 @@
-HOST — STATUS (updated 2026-12-05)
-Notes: "Finding" / "code-checked" = seen in code. Everything else is unverified.
-Recall → predict → check → record. One bounded task per session;
-hints or code only when requested.
+HOST — STATUS (updated 2026-12-20)
+Rule: Predict -> read code -> verify -> log. One bounded task per ~20m session.
+Trust: [code] = verified in file/diff; [test] = asserted & run; else unverified.
 
 CURRENT TASK
-Task 20: Give the generator tests' else { #expect(Bool(false)) }
-branches a failure message that says what is missing. Test cleanup,
-no new test, no production code changes.
-Reason: mismatch. The failure currently says nothing. Task 19's
-test has the same pattern.
-Start: find each such else branch. Write one sentence on when it
-would run. (Hint to work out: generate appends a trace for every
-required category, selected or not.)
-Done when: (1) each test's message says what is missing; (2) I
-forced one branch to run via a temporary TEST-SETUP change and saw
-the message; (3) setup restored, suite passes.
-Out of scope: generator code, reason wording, parked design items.
+Task 27: to be proposed next session.
 
-AREAS (rating, last checked) — draft, confirm
-- Low-carb rule: explained independently (12-04)
-- Rule creation / evaluation / report flow: explained independently
-- Tray generator filter + sort: explained with prompting (12-04)
-- Vegetarian rule evaluation: not started (only factory test exists)
-- Decision log: not started
+AREAS (Can't explain | With prompting | Independent)
+- Low-carb rule: Independent (12-04)
+- Tray generator filter + sort: With prompting (12-07)
+- Vegetarian rule evaluation: Independent (12-20). Constraint -> RuleFactory -> VegetarianRule traced; no Diet case holds .vegetarian (extraConstraints only) [code]- Decision log: Not started
+- Rule creation / evaluation / report: Independent; failure-reason sort w/ prompting (12-11). Dedupe behavior confirmed (12-20).
 
-DONE SO FAR
-- Tasks 1-12: ran suite; explained low-carb rule (30 g, equality
-  passes, missing carbs passes); traced rule creation (compactMap
-  drops nils) and failures -> evaluation; combined-diet test;
-  print -> #expect (checked it can fail); lookup by item ID +
-  one-failure-reason assertion; fluid-restriction test (CURRENT
-  behavior, not final design).
-- Task 13 (code-checked): diet + extras -> rules via factory ->
-  one evaluation per item -> report. Every rule checks every item;
-  one failure blocks.
-- Task 14: traced default tray generator with a worked example.
-- Task 15: verified 2 feedback claims (sample meal-time mismatch;
-  Orange Juice diets).
-- Tasks 16-17: meal-time-mismatch test; assertions 2 and 3 fail
-  when the filter is removed.
-- Task 18: carbs tie-break test (sodium equal, carbs 20 vs 22).
-- Task 19: all-blocked beverage test. A2 fails under the bypass
-  (filteredItems instead of allowedItems), stable across runs.
-  A3 checks the wording only.
+DONE (summary)
+- 1-13: Suite, low-carb rule, compactMap/failures, combined-diet test, fluid-restriction
+  current behavior, factory -> evaluation -> report.
+- 14-21: Tray generator trace, feedback checks, meal-time & carbs tie-break tests,
+  all-blocked beverage test, generatorNoCompliantItem failure analysis, callers.
+- 22-24: sortedFailureReasons trace & Task 23 test (no tie); Task 24 VegetarianRule.swift trace.
+- 25: Vegetarian chain traced. 26: Dedupe test (task26a/26b).
 
-LAST SESSION
-Task 19 recap (CURRENT behavior, not final design)
-Problem: "no allowed candidate" path in selectItem had no test.
-Test: generatorNoCompliantItem(): one beverage (Orange Juice,
-sodium 50, carbs 31), carbControl, lunch. A1: allowedCount == 0.
-A2: no beverage in tray. A3: trace reason matches "none pass the
-constraints".
-Evidence: passes unchanged; A2 fails under bypass. A3 under
-bypass: passes as predicted. Bypass reverted; full suite passes: 3 tests.
-Help used: asked to assert on the beverage category specifically
-(empty main/side would also leave the tray without items).
-Next action: Task 20 (above).
+LAST SESSION — Task 26 (test; RulesEngine.evaluateItem dedupe)
+- Predictions correct (a=1, b=2, line: Array(Set(constraints))).
+- [test] Same static twice dedupes to 1 failure; separately built same-name Constraint yields 2 identical failures.
 
-IMPROVEMENTS (allowed before design review)
-- Stale comment in sort says missing values count as 0; code uses
-  Int.max (code-checked). Fix the comment only. The policy itself
-  stays parked.
-- sortedFailureReasons(): possible coverage gap, unchecked.
-- Do the sample trays go through the generator? (read code)
-- Candidate, not yet traced: evaluate an item with .containsMeat
-  against the Vegetarian rule.
+CANDIDATES / IMPROVEMENTS (pre-design-review)
+- Stale comment in sort says missing = 0; code uses Int.max [code] (comment-only fix).
+- sortedFailureReasons tie-break order [code: unstable dict/count sort; parked if API/UX].
 
-PARKED (decide at the design review)
-- Combined diets: presets vs. merging Diet values.
-- Fluid restriction: implement a rule?
-- Missing-data policy: rules pass on missing values; generator
-  sorts them as Int.max.
-- Two item models (MenuItem vs DailySpecialItem); samples and JSON
-  specials don't connect.
-- Unstable item IDs vs. a persisted DecisionLog.
-- Is requireComposition quantity needed (always 1)?
-- Decision log: untested, scope too broad.
-- Does menuItem.diets duplicate the rules? Finding: Orange Juice
-  has diets [.regular], carbs above the limit; LowCarbRule reads
-  carbs, not diets.
-- Finding (code-checked): generator filters by mealTimes and
-  dishType (selectItem step 1); RulesEngine does not filter by
-  meal time. Is that split good design? Sample trays contain items
-  whose mealTime doesn't match the tray's.
-- Finding (code-checked): "No category candidates existed for this
-  meal time and dish type" is used both when no items exist and
-  when all fail meal time. No other branch confirmed. Distinguish?
-- Finding (code-checked): items tied on sodium and carbs sort by
-  UUID string, so ties vary per run. Untested. Sodium-first is
-  covered by Task 17, carbs second key by Task 18.
-- Generator untested: UUID tie-break, quantity > 1, sodium-first
-  order directly, main/side categories.
+PARKED (Findings & design calls)
+- Combined diets (presets vs merge); fluid restriction rule; missing-data policy.
+- MenuItem vs DailySpecialItem; Tray.samples hand-built mismatch vs generator [code].
+- Generator gaps [code]: UUID tie-break, qty > 1, sodium-first direct, main/side.
+- generatorNoCompliantItem: trace else unreachable; A1 guards setup [code].
+- sortedFailureReasons: counts 2 vs 1 tested; tie-break policy parked.
+- Constraint Hashable includes random UUID id: hand-built same-name duplicates don't dedupe, failedRules doubles [test]. Fix (hash on name/type) is a design call.
+- Duplicate failures would also inflate failureReasonCount / sortedFailureReasons [reasoned, untested].
+- VegetarianRule passes untagged items (default-allow) [code]
+- Factory switches on name only and ignores ConstraintType [code].
+- Unimplemented rules (Low Fat, Low Potassium, Fluid Restriction, Vegan, Kosher, Halal) return nil, so cardiac/renal are partly unenforced [code].
+- fiberRest constraints are empty [code].
 
-SCHEDULE
-4 sessions a week, ~20 min. Slots: Mon-Wed-Fri-Sun
-Design review: 12/6/2026
+SCHEDULE: Mon/Wed/Fri/Sun, ~20m.
