@@ -331,7 +331,8 @@ struct HostTests {
         #expect(report.sortedFailureReasons.map(\.count) == [2, 1])
     }
     
-    @Test func duplicateStaticConstraint_isDeduplicated_toSingleFailure() async throws {
+    @Test("Duplicate static .vegetarian constraint yields one failure")
+    func dedupeStaticConstraint() async throws {
         let sancocho = MenuItem(name: "Dominican Sancocho", mealTimes: [.breakfast, .lunch, .dinner], dishType: .main, tags: [.containsMeat])
         let report = RulesEngine.evaluate([sancocho], diet: .regular, mealTime: .lunch, extraConstraints: [.vegetarian, .vegetarian])
         
@@ -340,11 +341,21 @@ struct HostTests {
         
     }
     
-    @Test func separatelyBuiltSameNameConstraint_isNotDeduplicated_producesDuplicateFailures() async throws {
+    @Test("Separate same-name Constraint values are not deduplicated")
+    func dedupeSameNameConstraint() async throws {
         let sancocho = MenuItem(name: "Dominican Sancocho", mealTimes: [.breakfast, .lunch, .dinner], dishType: .main, tags: [.containsMeat])
         let report = RulesEngine.evaluate([sancocho], diet: .regular, mealTime: .lunch, extraConstraints: [.vegetarian, Constraint(name: "Vegetarian", type: .preference)])
         
         let evaluation = try #require(report.evaluations.first)
         #expect (evaluation.failedRules == ["Vegetarian : Item contains meat", "Vegetarian : Item contains meat"])
+    }
+    
+    @Test("Duplicate failure entries inflates reason count above blocked item count")
+    func duplicateFailureEntries() async throws {
+        let shanshanga = MenuItem(name: "Shanshanga meat", mealTimes: [.lunch, .dinner], dishType: .main, tags: [.containsMeat])
+        let report = RulesEngine.evaluate([shanshanga], diet: .regular, mealTime: .lunch, extraConstraints: [.vegetarian, Constraint(name: "Vegetarian", type: .preference)])
+        #expect(report.failureReasonCount["Vegetarian : Item contains meat"] == 2)
+        #expect(report.sortedFailureReasons.count == 1)
+        #expect(report.blockedCount == 1)
     }
 }

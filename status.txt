@@ -3,13 +3,18 @@ Rule: Predict -> read code -> verify -> log. One bounded task per ~20m session.
 Trust: [code] = verified in file/diff; [test] = asserted & run; else unverified.
 
 CURRENT TASK
-Task 27: to be proposed next session.
+Task 27 (test; EvaluationReport failureReasonCount / sortedFailureReasons with duplicate constraints):
+Predict count/entries for one meat item with extraConstraints [.vegetarian, Constraint(name:"Vegetarian", type:.preference)], diet .regular;
+write/run one test. Target: EvaluationReport file (paste). Reason: dup-failure knock-on effect is [reasoned, untested].
+Done when: test passes and result logged [test]. Out of scope: fixing dedupe, editing Constraint/report, tie-break policy, combined diets.
+
 
 AREAS (Can't explain | With prompting | Independent)
 - Low-carb rule: Independent (12-04)
 - Tray generator filter + sort: With prompting (12-07)
 - Vegetarian rule evaluation: Independent (12-20). Constraint -> RuleFactory -> VegetarianRule traced; no Diet case holds .vegetarian (extraConstraints only) [code]- Decision log: Not started
-- Rule creation / evaluation / report: Independent; failure-reason sort w/ prompting (12-11). Dedupe behavior confirmed (12-20).
+- Rule creation / evaluation / report: Independent; failure-reason sort w/ prompting (12-11). Duplicate-failure inflation confirmed (12-22).
+
 
 DONE (summary)
 - 1-13: Suite, low-carb rule, compactMap/failures, combined-diet test, fluid-restriction
@@ -17,11 +22,13 @@ DONE (summary)
 - 14-21: Tray generator trace, feedback checks, meal-time & carbs tie-break tests,
   all-blocked beverage test, generatorNoCompliantItem failure analysis, callers.
 - 22-24: sortedFailureReasons trace & Task 23 test (no tie); Task 24 VegetarianRule.swift trace.
-- 25: Vegetarian chain traced. 26: Dedupe test (task26a/26b).
+- 25: Vegetarian chain traced. 26: dedupe test. 27: duplicate-inflation test.
+
+
 
 LAST SESSION — Task 26 (test; RulesEngine.evaluateItem dedupe)
-- Predictions correct (a=1, b=2, line: Array(Set(constraints))).
-- [test] Same static twice dedupes to 1 failure; separately built same-name Constraint yields 2 identical failures.
+- Predictions correct (count 2, 1 entry, counts entries across items) [code].
+- [test] duplicateFailureEntries: 1 blocked item, failureReasonCount == 2, sortedFailureReasons.count == 1.
 
 CANDIDATES / IMPROVEMENTS (pre-design-review)
 - Stale comment in sort says missing = 0; code uses Int.max [code] (comment-only fix).
@@ -39,5 +46,9 @@ PARKED (Findings & design calls)
 - Factory switches on name only and ignores ConstraintType [code].
 - Unimplemented rules (Low Fat, Low Potassium, Fluid Restriction, Vegan, Kosher, Halal) return nil, so cardiac/renal are partly unenforced [code].
 - fiberRest constraints are empty [code].
+- Xcode xcuserdata (Breakpoints_v2.xcbkptlist) is committed; consider .gitignore (tooling, not engine).
+- Duplicate failures inflate failureReasonCount / sortedFailureReasons [test]. Dedupe fix is a design call.
+
+
 
 SCHEDULE: Mon/Wed/Fri/Sun, ~20m.
