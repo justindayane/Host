@@ -56,7 +56,7 @@ struct DefaultTrayGenerator {
             }
             else {
                 if lhs.attributes.carbs != rhs.attributes.carbs {
-                    return (lhs.attributes.carbs ?? Int.max) < (rhs.attributes.carbs ?? Int.max) // Missing attribute is considered as 0 for now. vs commonly used approach of taking missing value for large value int.Max
+                    return (lhs.attributes.carbs ?? Int.max) < (rhs.attributes.carbs ?? Int.max) // Here an item with missing carb attribute will be sorted as the item with the highest carb count. This is opposite from the logic in the lowCarbRule where no carb data was treated as 0 carb
                 }
                 else {
                     return lhs.id.uuidString < rhs.id.uuidString
