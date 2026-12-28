@@ -358,4 +358,22 @@ struct HostTests {
         #expect(report.sortedFailureReasons.count == 1)
         #expect(report.blockedCount == 1)
     }
+    
+    // This test is to document the current behavior. It is not an endorsement of the current design
+    @Test("Generator ranks missing Carb item last when sodium ties")
+    func generatorMissingCarbItemRanking() async throws {
+        let chinola = MenuItem(name: "Passion Fruit Juice", mealTimes: [.lunch], dishType: .beverage, attributes: .init(sodium: 200, carbs: 20))
+        let jamaica = MenuItem(name: "Hibiscus Juice", mealTimes: [.lunch], dishType: .beverage, attributes: .init(sodium: 200, carbs: nil))
+        
+        let report = RulesEngine.evaluate([chinola, jamaica], diet: .carbControl, mealTime: .lunch)
+        
+        #expect(report.blockedCount == 0)
+        let genTray = DefaultTrayGenerator.generate(from: [chinola, jamaica], for: Tray(diet: .carbControl, time: .lunch))
+        
+        let item = try #require(genTray.tray.items.first)
+        #expect(item.id == chinola.id)
+        
+        let trace = try #require(genTray.traces.first(where: { $0.category == chinola.dishType }))
+        #expect(trace.reason == "There were multiple allowed candidates; the heuristic selected the best one")
+    }
 }

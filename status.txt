@@ -1,17 +1,19 @@
-HOST — STATUS (updated 2026-12-20)
+HOST — STATUS (updated 2026-12-27)
 Rule: Predict -> read code -> verify -> log. One bounded task per ~20m session.
 Trust: [code] = verified in file/diff; [test] = asserted & run; else unverified.
 
 CURRENT TASK
-Task 27 (test; EvaluationReport failureReasonCount / sortedFailureReasons with duplicate constraints):
-Predict count/entries for one meat item with extraConstraints [.vegetarian, Constraint(name:"Vegetarian", type:.preference)], diet .regular;
-write/run one test. Target: EvaluationReport file (paste). Reason: dup-failure knock-on effect is [reasoned, untested].
-Done when: test passes and result logged [test]. Out of scope: fixing dedupe, editing Constraint/report, tie-break policy, combined diets.
+Task 29 (test; generator missing-carb ranking): Predict which of two allowed items is selected when
+sodium ties and one has carbs == nil, the other carbs 20 (diet .carbControl, same dishType/meal time).
+Write/run one test documenting current behavior. Target: DefaultTrayGenerator (read) + HostTests.
+Reason: rule passes missing carbs, generator ranks them last (Int.max) [code]; ranking untested.
+Done when: test passes, result logged [test]. Out of scope: changing Int.max, missing-data policy, UUID tie-break.
+
 
 
 AREAS (Can't explain | With prompting | Independent)
 - Low-carb rule: Independent (12-04)
-- Tray generator filter + sort: With prompting (12-07)
+- Tray generator filter + sort: With prompting (12-07). Missing-carb ranking tested (12-27).
 - Vegetarian rule evaluation: Independent (12-20). Constraint -> RuleFactory -> VegetarianRule traced; no Diet case holds .vegetarian (extraConstraints only) [code]- Decision log: Not started
 - Rule creation / evaluation / report: Independent; failure-reason sort w/ prompting (12-11). Duplicate-failure inflation confirmed (12-22).
 
@@ -23,13 +25,13 @@ DONE (summary)
   all-blocked beverage test, generatorNoCompliantItem failure analysis, callers.
 - 22-24: sortedFailureReasons trace & Task 23 test (no tie); Task 24 VegetarianRule.swift trace.
 - 25: Vegetarian chain traced. 26-27: dedupe / duplicate-inflation tests. 28: sort comment fix.
+- 29: Missing-carb ranking test.
 
 
-
-LAST SESSION — Task 28 (small change; DefaultTrayGenerator comment)
-- Stale "missing = 0" comment replaced: missing value sorts as Int.max, so last [code].
-- Contrast: rule passes missing carbs [test], generator ranks them last.
-- Verify before logging: confirm LowCarbRule wording (carbs ?? 0 vs nil guard).
+LAST SESSION — Task 29 (test; DefaultTrayGenerator)
+- Predictions correct (20-carb item selected; reason "multiple allowed candidates") [code].
+- [test] generatorMissingCarbItemRanking: sodium tie, nil carbs ranks last.
+- Still open from Task 28: confirm LowCarbRule wording (carbs ?? 0 vs nil guard).
 
 CANDIDATES / IMPROVEMENTS (pre-design-review)
 - Stale sort comment: DONE (Task 28).
@@ -49,7 +51,7 @@ PARKED (Findings & design calls)
 - fiberRest constraints are empty [code].
 - Xcode xcuserdata (Breakpoints_v2.xcbkptlist) is committed; consider .gitignore (tooling, not engine).
 - Duplicate failures inflate failureReasonCount / sortedFailureReasons [test]. Dedupe fix is a design call.
-- Missing-data policy now has a concrete mismatch: rules pass missing carbs, generator ranks them last [code].
+- Missing-data policy mismatch [test]: rule passes missing carbs, generator ranks them last.
 
 
 
