@@ -376,4 +376,20 @@ struct HostTests {
         let trace = try #require(genTray.traces.first(where: { $0.category == chinola.dishType }))
         #expect(trace.reason == "There were multiple allowed candidates; the heuristic selected the best one")
     }
+    
+    @Test("Vegetarian Rules allowed untagged item and blocks item tagged .containsMeat")
+    func vegetarianRule_allowsUntaggedItem_blocksMeatItem() async throws {
+        let shanshanga = MenuItem(name: "Shanshanga meat", mealTimes: [.lunch, .dinner], dishType: .main, tags: [.containsMeat])
+        let falafel = MenuItem(name: "Falafel", mealTimes: [.lunch, .dinner], dishType: .main, tags: [])
+        
+        let report = RulesEngine.evaluate([shanshanga, falafel], diet: .regular, mealTime: .lunch, extraConstraints: [.vegetarian])
+        
+        #expect(report.allowedCount == 1)
+        let allowed = try #require(report.allowedItems.first)
+        #expect(allowed.id == falafel.id)
+        
+        #expect(report.blockedCount == 1)
+        let blocked = try #require(report.blockedEvaluations.first?.item)
+        #expect(blocked.id == shanshanga.id)
+    }
 }

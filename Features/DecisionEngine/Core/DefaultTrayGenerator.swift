@@ -51,12 +51,16 @@ struct DefaultTrayGenerator {
         // 4. sort deterministically
         let sortedItems = allowedItems.sorted { lhs, rhs in
             // Compare Sodium first -> Then Carbs -> Then Tie-Break
+            
+            // Missing sodium or carb data sorts as Int.max, so an item with missing data ranks after every item
+            // that has a value for that key (sodium is compared first, then carbs). LowSodiumRule and
+            // LowCarbRule do the opposite: they return .pass early when the value is missing.
             if lhs.attributes.sodium != rhs.attributes.sodium {
                 return (lhs.attributes.sodium ?? Int.max) < (rhs.attributes.sodium ?? Int.max)
             }
             else {
                 if lhs.attributes.carbs != rhs.attributes.carbs {
-                    return (lhs.attributes.carbs ?? Int.max) < (rhs.attributes.carbs ?? Int.max) // Here an item with missing carb attribute will be sorted as the item with the highest carb count. This is opposite from the logic in the lowCarbRule where no carb data was treated as 0 carb
+                    return (lhs.attributes.carbs ?? Int.max) < (rhs.attributes.carbs ?? Int.max) 
                 }
                 else {
                     return lhs.id.uuidString < rhs.id.uuidString

@@ -3,18 +3,18 @@ Rule: Predict -> read code -> verify -> log. One bounded task per ~20m session.
 Trust: [code] = verified in file/diff; [test] = asserted & run; else unverified.
 
 CURRENT TASK
-Task 29 (test; generator missing-carb ranking): Predict which of two allowed items is selected when
-sodium ties and one has carbs == nil, the other carbs 20 (diet .carbControl, same dishType/meal time).
-Write/run one test documenting current behavior. Target: DefaultTrayGenerator (read) + HostTests.
-Reason: rule passes missing carbs, generator ranks them last (Int.max) [code]; ranking untested.
-Done when: test passes, result logged [test]. Out of scope: changing Int.max, missing-data policy, UUID tie-break.
-
+Task 32 (test; VegetarianRule untagged item)
+Type: test (no code change). The last two tasks were an explain and a small change, so the test cap isn't an issue.
+Target file: VegetarianRule.swift, which I read in the Task 24 session, plus your HostTests.swift.
+Reason: "VegetarianRule passes untagged items (default-allow)" is logged as [code], and nothing in the suite documents it. This is an open gap, and the chain to the rule is already traced.
+Done when: One test passes. It shows an item with tags: [] passes through RulesEngine.evaluate with extraConstraints: [.vegetarian], and that a meat-tagged item is blocked in the same call. The result is logged as [test].
+Out of scope: Changing the default-allow behavior, any missing-data policy, and the other constraints.
 
 
 AREAS (Can't explain | With prompting | Independent)
-- Low-carb rule: Independent (12-04)
-- Tray generator filter + sort: With prompting (12-07). Missing-carb ranking tested (12-27).
-- Vegetarian rule evaluation: Independent (12-20). Constraint -> RuleFactory -> VegetarianRule traced; no Diet case holds .vegetarian (extraConstraints only) [code]- Decision log: Not started
+- Low-carb rule: Independent (12-04). nil carbs -> guard returns .pass; carb <= maxCarbs [code] (12-28)
+- Tray generator filter + sort: With prompting (12-07). Missing-carb ranking tested (12-27); sort comments corrected (12-28).
+- Vegetarian rule evaluation: Independent (12-20). Untagged item allowed, meat-tagged blocked [test] (12-28).
 - Rule creation / evaluation / report: Independent; failure-reason sort w/ prompting (12-11). Duplicate-failure inflation confirmed (12-22).
 
 
@@ -26,12 +26,14 @@ DONE (summary)
 - 22-24: sortedFailureReasons trace & Task 23 test (no tie); Task 24 VegetarianRule.swift trace.
 - 25: Vegetarian chain traced. 26-27: dedupe / duplicate-inflation tests. 28: sort comment fix.
 - 29: Missing-carb ranking test.
+- 30: LowCarbRule nil handling traced [code]. 31: sort comments corrected. 32: Vegetarian untagged/meat test.
 
 
-LAST SESSION — Task 29 (test; DefaultTrayGenerator)
-- Predictions correct (20-carb item selected; reason "multiple allowed candidates") [code].
-- [test] generatorMissingCarbItemRanking: sodium tie, nil carbs ranks last.
-- Still open from Task 28: confirm LowCarbRule wording (carbs ?? 0 vs nil guard).
+LAST SESSION - Task 32 (test; VegetarianRule)
+- Predictions correct (allowed 1, blocked 0 for untagged; tags other than .containsMeat are invisible to the rule) [code].
+- [test] vegetarianRule_allowsUntaggedItem_blocksMeatItem.
+- ItemTag cases: .vegetarian, .vegan, .containsMeat [code]. Rule ignores .vegetarian and .vegan.
+
 
 CANDIDATES / IMPROVEMENTS (pre-design-review)
 - Stale sort comment: DONE (Task 28).
@@ -44,15 +46,14 @@ PARKED (Findings & design calls)
 - generatorNoCompliantItem: trace else unreachable; A1 guards setup [code].
 - sortedFailureReasons: counts 2 vs 1 tested; tie-break policy parked.
 - Constraint Hashable includes random UUID id: hand-built same-name duplicates don't dedupe, failedRules doubles [test]. Fix (hash on name/type) is a design call.
-- Duplicate failures would also inflate failureReasonCount / sortedFailureReasons [reasoned, untested].
-- VegetarianRule passes untagged items (default-allow) [code]
+- VegetarianRule ignores .vegetarian / .vegan tags: tagged-vegetarian == untagged [code].
 - Factory switches on name only and ignores ConstraintType [code].
 - Unimplemented rules (Low Fat, Low Potassium, Fluid Restriction, Vegan, Kosher, Halal) return nil, so cardiac/renal are partly unenforced [code].
 - fiberRest constraints are empty [code].
 - Xcode xcuserdata (Breakpoints_v2.xcbkptlist) is committed; consider .gitignore (tooling, not engine).
 - Duplicate failures inflate failureReasonCount / sortedFailureReasons [test]. Dedupe fix is a design call.
-- Missing-data policy mismatch [test]: rule passes missing carbs, generator ranks them last.
-
+- Missing-data policy mismatch [test]: rule passes missing carbs (early return), generator ranks them last.
+- Missing-sodium ranking effect is stronger than carbs (sodium is the first sort key) [code]; no test yet.
 
 
 SCHEDULE: Mon/Wed/Fri/Sun, ~20m.
