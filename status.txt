@@ -3,14 +3,14 @@ Rule: Predict -> read code -> verify -> log. One bounded task per ~20m session.
 Trust: [code] = verified in file/diff; [test] = asserted & run; else unverified.
 
 CURRENT TASK
-Task 34 (tbd)
+Task 35: not yet proposed (next session).
 
 
 AREAS (Can't explain | With prompting | Independent)
 - Low-carb rule: Independent (12-04). nil carbs -> guard returns .pass; carb <= maxCarbs [code] (12-28)
 - Tray generator filter + sort: With prompting (12-07). Missing-carb (12-27) and missing-sodium (12-28) ranking tested [test].
 - Vegetarian rule evaluation: Independent (12-20). Untagged item allowed, meat-tagged blocked [test] (12-28).
-- Rule creation / evaluation / report: Independent; failure-reason sort w/ prompting (12-11). Duplicate-failure inflation confirmed (12-22).
+- Rule creation / evaluation / report: Independent; failure-reason sort w/ prompting (12-11). Duplicate-failure inflation confirmed (12-22). Task 23 test renamed (12-29).
 
 
 DONE (summary)
@@ -22,12 +22,15 @@ DONE (summary)
 - 25: Vegetarian chain traced. 26-27: dedupe / duplicate-inflation tests. 28: sort comment fix.
 - 29: Missing-carb ranking test.
 - 30: LowCarbRule nil handling traced [code]. 31: sort comments corrected. 32: Vegetarian untagged/meat test.
-- 33: Missing-sodium ranking test.
+- 33: Missing-sodium ranking test. 34: Renamed task23 test (no behavior change).
 
 
-LAST SESSION - Task 33 (test; DefaultTrayGenerator)
-- Predictions correct: B selected (sodium compared first, nil = Int.max); both nil -> carbs decide (A) [code, untested].
-- [test] generatorMissingSodiumRanking.
+LAST SESSION - Task 34 (refactor; HostTests.swift)
+- task23 renamed to sortedFailureReasonsCurrentBehavior with @Test("sortedFailureReasons groups by exact reason string rather than rule failed and sorted by count descending"). Assertions and items unchanged.
+- It pins down: failure reasons group and count by exact string (reason text embeds the number, so 32g and 36g are separate groups), sorted by count descending [code].
+- Tie comment corrected: sortedFailureReasons compares only count, so tied reasons come out in dictionary iteration order, which can differ between runs [code].
+- Predictions: reason grouping (medium, correct); a 2-and-2 tie would not pass reliably because of dictionary order (high, correct reason refined).
+
 
 
 CANDIDATES / IMPROVEMENTS (pre-design-review)
@@ -50,6 +53,7 @@ PARKED (Findings & design calls)
 - Missing-data policy mismatch [test]: rule passes missing carbs (early return), generator ranks them last.
 - Missing-sodium ranking effect is stronger than carbs (sodium is the first sort key) [test].
 - Both-nil-sodium falls through to carbs [code, untested].
+- sortedFailureReasons tie-break policy parked (tied reasons use dictionary order) [code]
 
 
 SCHEDULE: Mon/Wed/Fri/Sun, ~20m.

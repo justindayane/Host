@@ -319,8 +319,10 @@ struct HostTests {
     
     }
     
-    @Test func task23() async throws {
-        // The test has items so that the counts would be distinct because there is no tie break in the sortedFailureReasons implementation
+    // This test is to document the current behavior. It is not an endorsement of the current design
+    @Test("sortedFailureReasons groups by exact reason string rather than rule failed and sorted by count descending")
+    func sortedFailureReasonsCurrentBehavior() async throws {
+        // The test avoids ties because sortedFailureReasons compares only count, so tied reasons would appear in dictionary iteration order, which can differ between runs.
         let item1 = MenuItem(name: "Mangu", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 101, carbs: 32))
         let item2 = MenuItem(name: "Yuca", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 100, carbs: 32))
         let item3 = MenuItem(name: "Mofongo", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium:99, carbs: 36))
