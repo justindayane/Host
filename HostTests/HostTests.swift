@@ -377,6 +377,7 @@ struct HostTests {
         #expect(trace.reason == "There were multiple allowed candidates; the heuristic selected the best one")
     }
     
+    // This test is to document the current behavior. It is not an endorsement of the current design
     @Test("Vegetarian Rules allowed untagged item and blocks item tagged .containsMeat")
     func vegetarianRule_allowsUntaggedItem_blocksMeatItem() async throws {
         let shanshanga = MenuItem(name: "Shanshanga meat", mealTimes: [.lunch, .dinner], dishType: .main, tags: [.containsMeat])
@@ -391,5 +392,22 @@ struct HostTests {
         #expect(report.blockedCount == 1)
         let blocked = try #require(report.blockedEvaluations.first?.item)
         #expect(blocked.id == shanshanga.id)
+    }
+    
+    // This test is to document the current behavior. It is not an endorsement of the current design
+    @Test func generatorMissingSodiumRanking() async throws {
+        let itemA = MenuItem(name: "Item A", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: nil, carbs: 10))
+        let itemB = MenuItem(name: "Item B", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 500, carbs: 25))
+        
+        let report = RulesEngine.evaluate([itemA, itemB], diet: .carbControl, mealTime: .lunch)
+        #expect(report.blockedCount == 0)
+        
+        let genTray = DefaultTrayGenerator.generate(from: [itemA, itemB], for: Tray(diet: .carbControl, time: .lunch))
+        
+        let selected = try #require(genTray.tray.items.first)
+        #expect(selected.id == itemB.id)
+        
+        let trace = try #require(genTray.traces.first(where: { $0.category == itemA.dishType }))
+        #expect(trace.reason == "There were multiple allowed candidates; the heuristic selected the best one")
     }
 }
