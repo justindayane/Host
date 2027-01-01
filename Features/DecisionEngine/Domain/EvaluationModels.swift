@@ -82,7 +82,7 @@ extension EvaluationReport {
         failureReasonCount
             .map { (reason: $0.key, count: $0.value) }
             .sorted { item1, item2 in
-            item1.count > item2.count
+            (item1.count, item2.reason) > (item2.count, item1.reason)
         }
     }
 }

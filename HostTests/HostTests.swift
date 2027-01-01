@@ -322,7 +322,8 @@ struct HostTests {
     // This test is to document the current behavior. It is not an endorsement of the current design
     @Test("sortedFailureReasons groups by exact reason string rather than rule failed and sorted by count descending")
     func sortedFailureReasonsCurrentBehavior() async throws {
-        // The test avoids ties because sortedFailureReasons compares only count, so tied reasons would appear in dictionary iteration order, which can differ between runs.
+        // Counts are distinct (2 and 1) on purpose, so this test pins grouping and count ordering only.
+        // Tie ordering (reason text ascending) is covered by sortedFailureReasons_breaksCountTiesByReasonAscending.
         let item1 = MenuItem(name: "Mangu", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 101, carbs: 32))
         let item2 = MenuItem(name: "Yuca", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium: 100, carbs: 32))
         let item3 = MenuItem(name: "Mofongo", mealTimes: [.lunch], dishType: .main, attributes: .init(sodium:99, carbs: 36))
@@ -411,5 +412,23 @@ struct HostTests {
         
         let trace = try #require(genTray.traces.first(where: { $0.category == itemA.dishType }))
         #expect(trace.reason == "There were multiple allowed candidates; the heuristic selected the best one")
+    }
+    
+    @Test("sortedFailureReasons sorts by count descending, then breaks ties by reason text ascending")
+    func sortedFailureReasons_breaksCountTiesByReasonAscending() async throws {
+        let mangu = MenuItem(name: "Mangu", mealTimes: [.lunch, .dinner], dishType: .main, attributes: .init(sodium: 300, carbs: 38))
+        let malanga = MenuItem(name: "Malanga", mealTimes: [.lunch, .dinner], dishType: .main, attributes: .init(sodium: 300, carbs: 36))
+        let mofongo = MenuItem(name: "Mofongo", mealTimes: [.lunch, .dinner], dishType: .main, attributes: .init(sodium: 300, carbs: 39))
+        let yuka = MenuItem(name: "Yuka Frita", mealTimes: [.lunch, .dinner], dishType: .main, attributes: .init(sodium: 300, carbs: 45))
+        let yuka2 = MenuItem(name: "Yuka Alorno", mealTimes: [.lunch, .dinner], dishType: .main, attributes: .init(sodium: 300, carbs: 45))
+
+        
+        let report = RulesEngine.evaluate([mangu, malanga, mofongo], diet: .carbControl, mealTime: .lunch)
+        let report2 = RulesEngine.evaluate([mangu, malanga, mofongo, yuka, yuka2], diet: .carbControl, mealTime: .lunch)
+        
+        #expect(report.sortedFailureReasons.map(\.reason) == ["Low Carb : Carbs 36g exceeds limit of 30g", "Low Carb : Carbs 38g exceeds limit of 30g", "Low Carb : Carbs 39g exceeds limit of 30g"])
+        #expect(report2.sortedFailureReasons.map(\.reason) == ["Low Carb : Carbs 45g exceeds limit of 30g", "Low Carb : Carbs 36g exceeds limit of 30g", "Low Carb : Carbs 38g exceeds limit of 30g", "Low Carb : Carbs 39g exceeds limit of 30g"])
+        
+        
     }
 }
